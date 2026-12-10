@@ -1,0 +1,18 @@
+{
+  "name": "Chrome Proxy",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {
+      "moby": false
+    }
+  },
+  "postStartCommand": "bash .devcontainer/start-chrome.sh",
+  "forwardPorts": [3001],
+  "portsAttributes": {
+    "3001": {
+      "label": "Chrome Proxy",
+      "onAutoForward": "openBrowser",
+      "protocol": "http"
+    }
+  }
+}

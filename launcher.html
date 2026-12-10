@@ -2,46 +2,800 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Codespace Chrome Launcher</title>
+<title>Chrome Proxy</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link id="favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect x='4' y='4' width='120' height='120' rx='28' fill='%230a0e18' stroke='%2338bdf8' stroke-width='4'/%3E%3Cpath d='M 64 22 A 42 42 0 0 1 100.4 43' fill='none' stroke='%2300e5ff' stroke-width='16' stroke-linecap='round'/%3E%3Cpath d='M 100.4 85 A 42 42 0 0 1 27.6 85' fill='none' stroke='%23a855f7' stroke-width='16' stroke-linecap='round'/%3E%3Cpath d='M 27.6 43 A 42 42 0 0 1 64 22' fill='none' stroke='%2310f5a8' stroke-width='16' stroke-linecap='round'/%3E%3Ccircle cx='64' cy='64' r='17' fill='%2338bdf8'/%3E%3Ccircle cx='58' cy='57' r='5' fill='%23ffffff' opacity='0.85'/%3E%3C/svg%3E">
 <style>
-  body { font-family: system-ui, Segoe UI, sans-serif; background:#0d1117; color:#e6edf3; display:flex; justify-content:center; padding:48px 16px; }
-  .card { background:#161b22; border:1px solid #30363d; border-radius:12px; padding:28px; width:100%; max-width:460px; }
-  h1 { font-size:20px; margin:0 0 16px; }
-  label { display:block; font-size:13px; margin-bottom:6px; color:#8b949e; }
-  input { width:100%; box-sizing:border-box; padding:10px; border-radius:6px; border:1px solid #30363d; background:#0d1117; color:#e6edf3; }
-  button { margin-top:16px; width:100%; padding:11px; border:0; border-radius:6px; background:#238636; color:#fff; font-size:15px; cursor:pointer; }
-  button:disabled { opacity:.6; cursor:default; }
-  #status { margin-top:16px; font-size:14px; min-height:20px; }
-  .err { color:#f85149; }
+  :root {
+    --bg: #070a12;
+    --surface: rgba(15, 21, 35, 0.78);
+    --surface-solid: #0f1523;
+    --border: rgba(148, 163, 184, 0.16);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #00e5ff;
+    --accent-2: #a855f7;
+    --accent-3: #10f5a8;
+    --danger: #f87171;
+    --radius: 18px;
+    --blur: 20px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Animated cyber-aurora + subtle grid background */
+  .bg-grid {
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(circle at 50% 45%, black 30%, transparent 85%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .aurora {
+    position: fixed;
+    width: 680px;
+    height: 680px;
+    border-radius: 50%;
+    filter: blur(110px);
+    opacity: 0.24;
+    pointer-events: none;
+    z-index: 0;
+    animation: drift 16s ease-in-out infinite alternate;
+  }
+  .aurora.one { background: var(--accent); top: -180px; left: -140px; }
+  .aurora.two { background: var(--accent-2); bottom: -200px; right: -120px; animation-delay: -6s; }
+  .aurora.three { background: var(--accent-3); top: 40%; left: 55%; width: 420px; height: 420px; opacity: 0.14; animation-delay: -11s; }
+
+  @keyframes drift {
+    0% { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(45px, -35px) scale(1.12); }
+  }
+
+  .shell {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 520px;
+  }
+
+  .card {
+    background: var(--surface);
+    backdrop-filter: blur(var(--blur));
+    -webkit-backdrop-filter: blur(var(--blur));
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    box-shadow:
+      0 24px 60px rgba(0, 0, 0, 0.55),
+      0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .logo-wrap {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 28%, transparent);
+    flex-shrink: 0;
+  }
+
+  .brand-text h1 {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, #ffffff 30%, var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .brand-text p {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  .icon-btn {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.18s ease;
+  }
+  .icon-btn:hover {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+
+  .field-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-bottom: 7px;
+  }
+  .field-label code {
+    color: var(--accent);
+    font-size: 11.5px;
+    background: rgba(255, 255, 255, 0.06);
+    padding: 2px 6px;
+    border-radius: 5px;
+  }
+
+  .input-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  input[type="password"], input[type="text"], input[type="number"], select {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: rgba(7, 10, 18, 0.72);
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+  input:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+
+  .toggle-vis {
+    position: absolute;
+    right: 10px;
+    background: transparent;
+    border: 0;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 12px;
+    padding: 4px 8px;
+    border-radius: 6px;
+  }
+  .toggle-vis:hover { color: var(--text); }
+
+  .launch-btn {
+    margin-top: 16px;
+    width: 100%;
+    padding: 13px 18px;
+    border: 0;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #060911;
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 10px 28px color-mix(in srgb, var(--accent) 28%, transparent);
+    transition: transform 0.15s ease, filter 0.15s ease, opacity 0.15s ease;
+  }
+  .launch-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    filter: brightness(1.08);
+  }
+  .launch-btn:active:not(:disabled) { transform: translateY(0); }
+  .launch-btn:disabled { opacity: 0.55; cursor: default; }
+
+  .status-box {
+    margin-top: 16px;
+    padding: 11px 14px;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13px;
+  }
+
+  .status-left {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+
+  .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--muted);
+    flex-shrink: 0;
+  }
+  .dot.ok { background: var(--accent-3); box-shadow: 0 0 10px var(--accent-3); }
+  .dot.busy { background: var(--accent); box-shadow: 0 0 10px var(--accent); animation: pulse 1s infinite; }
+  .dot.err { background: var(--danger); box-shadow: 0 0 10px var(--danger); }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.85); }
+  }
+
+  #statusText {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .err-text { color: var(--danger); }
+
+  .progress-track {
+    margin-top: 10px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.07);
+    overflow: hidden;
+    display: none;
+  }
+  .progress-track.active { display: block; }
+  .progress-fill {
+    height: 100%;
+    width: 15%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-3));
+    transition: width 0.4s ease;
+  }
+
+  .section-title {
+    margin: 20px 0 10px;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 11px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 12.5px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .pill:hover {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    transform: translateY(-1px);
+  }
+  .pill .badge {
+    font-size: 10px;
+    color: var(--muted);
+    background: rgba(255,255,255,0.06);
+    padding: 1px 6px;
+    border-radius: 99px;
+  }
+
+  .tips {
+    margin-top: 18px;
+    padding: 11px 13px;
+    border-radius: 11px;
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .tips strong { color: var(--text); }
+
+  /* Customization Drawer */
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(4px);
+    z-index: 20;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+
+  .drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    height: 100vh;
+    width: min(400px, 92vw);
+    background: var(--surface-solid);
+    border-left: 1px solid var(--border);
+    z-index: 21;
+    padding: 22px;
+    overflow-y: auto;
+    transform: translateX(100%);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .drawer.open { transform: translateX(0); }
+
+  .drawer-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .drawer-head h2 { margin: 0; font-size: 17px; }
+
+  .theme-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .theme-chip {
+    padding: 9px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.03);
+    color: var(--text);
+    font-size: 12.5px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+  }
+  .theme-chip.active {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+  .swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .row-2 {
+    display: grid;
+    grid-template-columns: 1fr 110px;
+    gap: 10px;
+  }
+
+  .check-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    padding: 6px 0;
+  }
+
+  .shortcut-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    font-size: 12.5px;
+  }
+  .shortcut-item span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .del-btn {
+    background: transparent;
+    border: 0;
+    color: var(--danger);
+    cursor: pointer;
+    font-size: 13px;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+  }
 </style>
 </head>
 <body>
-<div class="card">
-  <h1>Start Codespace &amp; open Chrome</h1>
-  <label for="token">GitHub Personal Access Token (needs the <code>codespace</code> scope)</label>
-  <input id="token" type="password" placeholder="ghp_... or github_pat_..." autocomplete="off">
-  <button id="go">Start &amp; open</button>
-  <div id="status"></div>
-</div>
+  <div class="bg-grid"></div>
+  <div class="aurora one"></div>
+  <div class="aurora two"></div>
+  <div class="aurora three"></div>
+
+  <main class="shell">
+    <section class="card">
+      <div class="header">
+        <div class="brand">
+          <div class="logo-wrap" aria-hidden="true">
+            <svg width="34" height="34" viewBox="0 0 128 128">
+              <path d="M 64 20 A 44 44 0 0 1 102 42" fill="none" stroke="var(--accent)" stroke-width="15" stroke-linecap="round"/>
+              <path d="M 102 86 A 44 44 0 0 1 26 86" fill="none" stroke="var(--accent-2)" stroke-width="15" stroke-linecap="round"/>
+              <path d="M 26 42 A 44 44 0 0 1 64 20" fill="none" stroke="var(--accent-3)" stroke-width="15" stroke-linecap="round"/>
+              <circle cx="64" cy="64" r="17" fill="var(--accent)"/>
+              <circle cx="58" cy="57" r="5" fill="#ffffff" opacity="0.9"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1 id="uiTitle">Chrome Proxy</h1>
+            <p id="uiSubtitle">HD 60fps Cloud Browser • WebGL &amp; Audio Ready</p>
+          </div>
+        </div>
+        <button class="icon-btn" id="openDrawer" type="button" title="Customize Chrome Proxy">
+          ⚙ Customize
+        </button>
+      </div>
+
+      <label class="field-label" for="token">
+        <span>GitHub Personal Access Token</span>
+        <code>codespace scope</code>
+      </label>
+      <div class="input-row">
+        <input id="token" type="password" placeholder="ghp_... or github_pat_..." autocomplete="off">
+        <button class="toggle-vis" id="toggleVis" type="button">Show</button>
+      </div>
+
+      <button class="launch-btn" id="go" type="button">
+        <span>Launch Chrome Proxy</span>
+        <span aria-hidden="true">→</span>
+      </button>
+
+      <div class="status-box">
+        <div class="status-left">
+          <span class="dot" id="statusDot"></span>
+          <span id="statusText">Ready to connect</span>
+        </div>
+        <span id="targetMeta" style="font-size:11.5px;color:var(--muted);">Port 3001</span>
+      </div>
+
+      <div class="progress-track" id="progressTrack">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+
+      <div class="section-title">
+        <span>Quick Copy Site URLs</span>
+        <span style="font-size:11px;text-transform:none;letter-spacing:0;">Click to copy for remote Chrome</span>
+      </div>
+      <div class="pills" id="quickPills"></div>
+
+      <div class="tips">
+        <strong>Shell Shockers &amp; FPS Tip:</strong> Inside Chrome Proxy, open the floating toolbar and enable
+        <strong>Gaming Mode</strong> for pointer lock mouse aiming, and keep <strong>Audio</strong> on for YouTube.
+      </div>
+    </section>
+  </main>
+
+  <div class="drawer-backdrop" id="backdrop"></div>
+  <aside class="drawer" id="drawer" aria-label="Customization Panel">
+    <div class="drawer-head">
+      <h2>Customize Chrome Proxy</h2>
+      <button class="icon-btn" id="closeDrawer" type="button">Done</button>
+    </div>
+
+    <div>
+      <div class="field-label"><span>Theme Preset</span></div>
+      <div class="theme-grid" id="themeGrid"></div>
+    </div>
+
+    <div class="row-2">
+      <div>
+        <label class="field-label" for="cfgTitle"><span>Proxy Title</span></label>
+        <input id="cfgTitle" type="text" placeholder="Chrome Proxy">
+      </div>
+      <div>
+        <label class="field-label" for="cfgAccent"><span>Accent</span></label>
+        <input id="cfgAccent" type="color" style="height:42px;padding:4px;cursor:pointer;">
+      </div>
+    </div>
+
+    <div>
+      <label class="field-label" for="cfgSubtitle"><span>Subtitle</span></label>
+      <input id="cfgSubtitle" type="text" placeholder="HD 60fps Cloud Browser • WebGL & Audio Ready">
+    </div>
+
+    <div class="row-2">
+      <div>
+        <label class="field-label" for="cfgCodespace"><span>Codespace Name</span></label>
+        <input id="cfgCodespace" type="text">
+      </div>
+      <div>
+        <label class="field-label" for="cfgPort"><span>Port</span></label>
+        <input id="cfgPort" type="number" min="1" max="65535">
+      </div>
+    </div>
+
+    <div>
+      <div class="check-row">
+        <span>Remember token on this device</span>
+        <input id="cfgRemember" type="checkbox">
+      </div>
+      <div class="check-row">
+        <span>Auto-launch if token is saved</span>
+        <input id="cfgAutoLaunch" type="checkbox">
+      </div>
+    </div>
+
+    <div>
+      <div class="field-label"><span>Quick Copy Shortcuts</span></div>
+      <div id="shortcutList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px;"></div>
+      <div style="display:flex;gap:6px;">
+        <input id="newSiteName" type="text" placeholder="Name (e.g. YouTube)" style="flex:1;">
+        <input id="newSiteUrl" type="text" placeholder="https://..." style="flex:1.4;">
+        <button class="icon-btn" id="addSiteBtn" type="button">+</button>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="icon-btn" id="resetBtn" type="button">Reset Defaults</button>
+    </div>
+  </aside>
 
 <script>
-const CODESPACE_NAME = "opulent-spoon-96qq54pqv559f9p7g";
-const API = "https://api.github.com/user/codespaces/" + CODESPACE_NAME;
-const statusEl = document.getElementById("status");
-const btn = document.getElementById("go");
-const tokenEl = document.getElementById("token");
+const THEMES = {
+  prism:   { name: "Cyber Prism",    bg: "#070a12", accent: "#00e5ff", accent2: "#a855f7", accent3: "#10f5a8" },
+  arcade:  { name: "Crimson Arcade", bg: "#0d070c", accent: "#fb7185", accent2: "#f59e0b", accent3: "#38bdf8" },
+  matrix:  { name: "Emerald Matrix", bg: "#050d09", accent: "#10f5a8", accent2: "#06b6d4", accent3: "#84cc16" },
+  gold:    { name: "Obsidian Gold",  bg: "#0b0906", accent: "#fbbf24", accent2: "#f97316", accent3: "#38bdf8" },
+  arctic:  { name: "Arctic Glass",   bg: "#080d14", accent: "#38bdf8", accent2: "#818cf8", accent3: "#2dd4bf" }
+};
 
-// Token is kept only in this tab's sessionStorage (cleared when the tab closes).
-tokenEl.value = sessionStorage.getItem("gh_pat") || "";
+const DEFAULTS = {
+  theme: "prism",
+  title: "Chrome Proxy",
+  subtitle: "HD 60fps Cloud Browser • WebGL & Audio Ready",
+  accent: "#00e5ff",
+  codespace: "opulent-spoon-96qq54pqv559f9p7g",
+  port: 3001,
+  rememberToken: false,
+  autoLaunch: false,
+  shortcuts: [
+    { name: "YouTube", url: "https://www.youtube.com" },
+    { name: "Shell Shockers", url: "https://shellshock.io" },
+    { name: "Poki", url: "https://poki.com" },
+    { name: "CrazyGames", url: "https://www.crazygames.com" }
+  ]
+};
 
-function setStatus(msg, isErr) {
-  statusEl.textContent = msg;
-  statusEl.className = isErr ? "err" : "";
+const STORAGE_KEY = "chrome_proxy_cfg_v2";
+let cfg = loadConfig();
+
+function loadConfig() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return structuredClone(DEFAULTS);
+    return { ...structuredClone(DEFAULTS), ...JSON.parse(raw) };
+  } catch {
+    return structuredClone(DEFAULTS);
+  }
 }
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-function headers(token) {
+function saveConfig() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+  applyConfig();
+}
+
+const el = id => document.getElementById(id);
+
+function applyConfig() {
+  const t = THEMES[cfg.theme] || THEMES.prism;
+  const r = document.documentElement.style;
+  r.setProperty("--bg", t.bg);
+  r.setProperty("--accent", cfg.accent || t.accent);
+  r.setProperty("--accent-2", t.accent2);
+  r.setProperty("--accent-3", t.accent3);
+
+  document.title = cfg.title || "Chrome Proxy";
+  el("uiTitle").textContent = cfg.title || "Chrome Proxy";
+  el("uiSubtitle").textContent = cfg.subtitle || DEFAULTS.subtitle;
+  el("targetMeta").textContent = "Port " + (cfg.port || 3001);
+
+  el("cfgTitle").value = cfg.title;
+  el("cfgSubtitle").value = cfg.subtitle;
+  el("cfgAccent").value = cfg.accent || t.accent;
+  el("cfgCodespace").value = cfg.codespace;
+  el("cfgPort").value = cfg.port;
+  el("cfgRemember").checked = !!cfg.rememberToken;
+  el("cfgAutoLaunch").checked = !!cfg.autoLaunch;
+
+  renderThemes();
+  renderPills();
+  renderShortcutList();
+}
+
+function renderThemes() {
+  const grid = el("themeGrid");
+  grid.innerHTML = "";
+  Object.entries(THEMES).forEach(([key, t]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "theme-chip" + (cfg.theme === key ? " active" : "");
+    b.innerHTML = `<span class="swatch" style="background:linear-gradient(135deg,${t.accent},${t.accent2})"></span><span>${t.name}</span>`;
+    b.onclick = () => {
+      cfg.theme = key;
+      cfg.accent = t.accent;
+      saveConfig();
+    };
+    grid.appendChild(b);
+  });
+}
+
+function renderPills() {
+  const wrap = el("quickPills");
+  wrap.innerHTML = "";
+  cfg.shortcuts.forEach(s => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "pill";
+    b.innerHTML = `<span>${escapeHtml(s.name)}</span><span class="badge">Copy</span>`;
+    b.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(s.url);
+        setStatus(`Copied ${s.name} URL — paste inside Chrome Proxy`, "ok");
+      } catch {
+        setStatus(s.url, "ok");
+      }
+    };
+    wrap.appendChild(b);
+  });
+}
+
+function renderShortcutList() {
+  const list = el("shortcutList");
+  list.innerHTML = "";
+  cfg.shortcuts.forEach((s, idx) => {
+    const row = document.createElement("div");
+    row.className = "shortcut-item";
+    row.innerHTML = `<span><strong>${escapeHtml(s.name)}</strong> · ${escapeHtml(s.url)}</span>`;
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "del-btn";
+    del.textContent = "✕";
+    del.onclick = () => {
+      cfg.shortcuts.splice(idx, 1);
+      saveConfig();
+    };
+    row.appendChild(del);
+    list.appendChild(row);
+  });
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+}
+
+function setStatus(msg, mode = "idle", progress = null) {
+  const txt = el("statusText");
+  const dot = el("statusDot");
+  txt.textContent = msg;
+  txt.className = mode === "err" ? "err-text" : "";
+  dot.className = "dot" + (mode === "ok" ? " ok" : mode === "busy" ? " busy" : mode === "err" ? " err" : "");
+
+  const track = el("progressTrack");
+  const fill = el("progressFill");
+  if (progress !== null) {
+    track.classList.add("active");
+    fill.style.width = progress + "%";
+  } else {
+    track.classList.remove("active");
+  }
+}
+
+// Token storage
+const tokenEl = el("token");
+function getSavedToken() {
+  return (cfg.rememberToken ? localStorage.getItem("gh_pat") : null) || sessionStorage.getItem("gh_pat") || "";
+}
+function storeToken(tok) {
+  sessionStorage.setItem("gh_pat", tok);
+  if (cfg.rememberToken) localStorage.setItem("gh_pat", tok);
+  else localStorage.removeItem("gh_pat");
+}
+tokenEl.value = getSavedToken();
+
+el("toggleVis").onclick = () => {
+  const isPass = tokenEl.type === "password";
+  tokenEl.type = isPass ? "text" : "password";
+  el("toggleVis").textContent = isPass ? "Hide" : "Show";
+};
+
+// Drawer controls
+function setDrawer(open) {
+  el("drawer").classList.toggle("open", open);
+  el("backdrop").classList.toggle("open", open);
+}
+el("openDrawer").onclick = () => setDrawer(true);
+el("closeDrawer").onclick = () => setDrawer(false);
+el("backdrop").onclick = () => setDrawer(false);
+
+el("cfgTitle").oninput = e => { cfg.title = e.target.value; saveConfig(); };
+el("cfgSubtitle").oninput = e => { cfg.subtitle = e.target.value; saveConfig(); };
+el("cfgAccent").oninput = e => { cfg.accent = e.target.value; saveConfig(); };
+el("cfgCodespace").oninput = e => { cfg.codespace = e.target.value.trim(); saveConfig(); };
+el("cfgPort").oninput = e => { cfg.port = Number(e.target.value) || 3001; saveConfig(); };
+el("cfgRemember").onchange = e => { cfg.rememberToken = e.target.checked; saveConfig(); };
+el("cfgAutoLaunch").onchange = e => { cfg.autoLaunch = e.target.checked; saveConfig(); };
+
+el("addSiteBtn").onclick = () => {
+  const name = el("newSiteName").value.trim();
+  let url = el("newSiteUrl").value.trim();
+  if (!name || !url) return;
+  if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+  cfg.shortcuts.push({ name, url });
+  el("newSiteName").value = "";
+  el("newSiteUrl").value = "";
+  saveConfig();
+};
+
+el("resetBtn").onclick = () => {
+  cfg = structuredClone(DEFAULTS);
+  saveConfig();
+};
+
+// Codespace launcher logic
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function ghHeaders(token) {
   return {
     "Accept": "application/vnd.github+json",
     "Authorization": "Bearer " + token,
@@ -49,43 +803,62 @@ function headers(token) {
   };
 }
 
-async function getState(token) {
-  const r = await fetch(API, { headers: headers(token) });
-  if (!r.ok) throw new Error("GET codespace failed: HTTP " + r.status);
+async function getState(api, token) {
+  const r = await fetch(api, { headers: ghHeaders(token) });
+  if (!r.ok) throw new Error("GitHub API error: HTTP " + r.status);
   return (await r.json()).state;
 }
 
 async function run() {
   const token = tokenEl.value.trim();
-  if (!token) { setStatus("Enter your token first.", true); return; }
-  sessionStorage.setItem("gh_pat", token);
+  const csName = (cfg.codespace || DEFAULTS.codespace).trim();
+  const port = Number(cfg.port) || 3001;
+  const api = "https://api.github.com/user/codespaces/" + csName;
+
+  if (!token) {
+    setStatus("Enter your GitHub PAT first.", "err");
+    tokenEl.focus();
+    return;
+  }
+  storeToken(token);
+
+  const btn = el("go");
   btn.disabled = true;
   try {
-    setStatus("Checking Codespace…");
-    let state = await getState(token);
+    setStatus("Checking Codespace state…", "busy", 25);
+    let state = await getState(api, token);
 
     if (state !== "Available") {
-      setStatus("Starting Codespace…");
-      const r = await fetch(API + "/start", { method: "POST", headers: headers(token) });
+      setStatus("Waking up Codespace…", "busy", 45);
+      const r = await fetch(api + "/start", { method: "POST", headers: ghHeaders(token) });
       if (!r.ok) throw new Error("Start failed: HTTP " + r.status);
     }
 
     const deadline = Date.now() + 10 * 60 * 1000;
+    let pct = 55;
     while (state !== "Available") {
-      if (Date.now() > deadline) throw new Error("Timed out waiting for Available (last state: " + state + ")");
-      setStatus("State: " + state + " — waiting…");
-      await sleep(4000);
-      state = await getState(token);
+      if (Date.now() > deadline) throw new Error("Timed out waiting for Available (state: " + state + ")");
+      pct = Math.min(92, pct + 5);
+      setStatus(`Codespace state: ${state} — booting Chrome Proxy…`, "busy", pct);
+      await sleep(3500);
+      state = await getState(api, token);
     }
 
-    setStatus("Available — opening Chrome…");
-    window.location.href = "https://" + CODESPACE_NAME + "-3001.app.github.dev";
+    setStatus("Available — opening Chrome Proxy…", "ok", 100);
+    window.location.href = `https://${csName}-${port}.app.github.dev`;
   } catch (e) {
-    setStatus(e.message, true);
+    setStatus(e.message, "err", null);
     btn.disabled = false;
   }
 }
-btn.addEventListener("click", run);
+
+el("go").onclick = run;
+tokenEl.addEventListener("keydown", e => { if (e.key === "Enter") run(); });
+
+applyConfig();
+if (cfg.autoLaunch && tokenEl.value.trim()) {
+  run();
+}
 </script>
 </body>
 </html>
