@@ -840,7 +840,7 @@ async function run() {
       if (Date.now() > deadline) throw new Error("Timed out waiting for Available (state: " + state + ")");
       pct = Math.min(92, pct + 5);
       setStatus(`Codespace state: ${state} — booting Chrome Proxy…`, "busy", pct);
-      await sleep(3500);
+      await sleep(1500);
       state = await getState(api, token);
     }
 

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chrome Proxy — New Tab</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="chrome-proxy-logo.png">
+<style>
+  :root {
+    --bg: #070a12;
+    --surface: rgba(15, 21, 35, 0.78);
+    --border: rgba(148, 163, 184, 0.16);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #00e5ff;
+    --accent-2: #a855f7;
+    --accent-3: #10f5a8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at 20% 15%, rgba(0, 229, 255, 0.12), transparent 40%),
+                radial-gradient(circle at 80% 85%, rgba(168, 85, 247, 0.14), transparent 42%),
+                var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 16px;
+  }
+  .wrap {
+    width: 100%;
+    max-width: 640px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+  }
+  .brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    text-align: center;
+  }
+  .logo {
+    width: 84px;
+    height: 84px;
+    border-radius: 22px;
+    box-shadow: 0 0 36px rgba(0, 229, 255, 0.28);
+  }
+  h1 {
+    margin: 0;
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    background: linear-gradient(135deg, #ffffff 30%, var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .search-form {
+    width: 100%;
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .search-input {
+    width: 100%;
+    padding: 16px 116px 16px 20px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 16px;
+    outline: none;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+  .search-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px rgba(0, 229, 255, 0.16), 0 14px 36px rgba(0, 0, 0, 0.5);
+  }
+  .search-btn {
+    position: absolute;
+    right: 6px;
+    padding: 10px 20px;
+    border-radius: 999px;
+    border: 0;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #060911;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .search-btn:hover { filter: brightness(1.08); }
+  .tiles {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+    gap: 10px;
+  }
+  .tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 14px 10px;
+    border-radius: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    cursor: pointer;
+  }
+  .tile:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent);
+    background: rgba(0, 229, 255, 0.08);
+  }
+  .tile small {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .hint {
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand">
+      <img class="logo" src="chrome-proxy-logo.png" alt="Chrome Proxy Logo"
+           onerror="this.style.display='none'">
+      <h1>Chrome Proxy</h1>
+    </div>
+
+    <form class="search-form" id="searchForm">
+      <input class="search-input" id="q" type="text" placeholder="Search Google or enter a URL (e.g. shellshock.io)..." autofocus autocomplete="off">
+      <button class="search-btn" type="submit">Search</button>
+    </form>
+
+    <div class="tiles" id="tiles">
+      <a class="tile" href="https://www.google.com"><span>Google</span><small>Search</small></a>
+      <a class="tile" href="https://shellshock.io"><span>Shell Shockers</span><small>FPS WebGL</small></a>
+      <a class="tile" href="https://www.youtube.com"><span>YouTube</span><small>Video</small></a>
+      <a class="tile" href="https://poki.com"><span>Poki</span><small>Games</small></a>
+      <a class="tile" href="https://www.crazygames.com"><span>CrazyGames</span><small>Arcade</small></a>
+    </div>
+
+    <div class="hint">Tip: Enable <strong>Gaming Mode</strong> in the Chrome Proxy toolbar for pointer lock aiming in Shell Shockers.</div>
+  </div>
+
+<script>
+document.getElementById("searchForm").addEventListener("submit", function (e) {
+  e.preventDefault();
+  const raw = document.getElementById("q").value.trim();
+  if (!raw) return;
+  const looksLikeUrl = /^(https?:\/\/)?([a-z0-9-]+\.)+[a-z]{2,}(\/.*)?$/i.test(raw) && !raw.includes(" ");
+  if (looksLikeUrl) {
+    window.location.href = /^https?:\/\//i.test(raw) ? raw : "https://" + raw;
+  } else {
+    window.location.href = "https://www.google.com/search?q=" + encodeURIComponent(raw);
+  }
+});
+</script>
+</body>
+</html>
