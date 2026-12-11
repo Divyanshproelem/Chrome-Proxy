@@ -9,9 +9,11 @@
   "features": {
     "ghcr.io/devcontainers/features/docker-in-docker:2": {
       "moby": false
-    }
+    },
+    "ghcr.io/devcontainers/features/github-cli:1": {}
   },
   "postStartCommand": "bash .devcontainer/start-chrome.sh",
+  "postAttachCommand": "gh codespace ports visibility 3001:public -c \"$CODESPACE_NAME\" >/dev/null 2>&1 || true",
   "forwardPorts": [3001],
   "portsAttributes": {
     "3001": {

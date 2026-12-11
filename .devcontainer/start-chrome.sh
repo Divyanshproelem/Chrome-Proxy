@@ -36,3 +36,16 @@ docker run -d \
   lscr.io/linuxserver/chrome:latest
 
 echo "Chrome Proxy started on port 3001."
+
+# Automatically make port 3001 public in GitHub Codespaces once forwarded
+if [ -n "${CODESPACE_NAME:-}" ] && command -v gh >/dev/null 2>&1; then
+  (
+    for _ in $(seq 1 12); do
+      if gh codespace ports visibility 3001:public -c "${CODESPACE_NAME}" >/dev/null 2>&1; then
+        echo "Port 3001 visibility set to public."
+        break
+      fi
+      sleep 3
+    done
+  ) &
+fi
